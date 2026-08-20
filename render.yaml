@@ -1,0 +1,17 @@
+# Render 一键部署配置
+# 部署方式：把本仓库推到 GitHub，在 Render 新建 Blueprint（render.yaml）即可。
+services:
+  - type: web
+    name: lead-collector
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: "echo skip-build"
+    startCommand: "node --experimental-sqlite server.js"
+    healthCheckPath: "/"
+    envVars:
+      - key: PORT
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false   # 部署后在 Render 控制台设置你的管理员密码

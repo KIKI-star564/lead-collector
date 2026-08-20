@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<title>宴武士未来食代 · 会员数据后台</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f1f5f9; color: #0f172a;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  header {
+    background: #0f172a; color: #fff; padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  .header-actions { display: flex; gap: 8px; }
+  .btn {
+    border: none; border-radius: 9px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+    cursor: pointer; background: #2563eb; color: #fff; transition: opacity .15s;
+  }
+  .btn.ghost { background: rgba(255,255,255,.12); }
+  .btn.green { background: #059669; }
+  .btn:active { opacity: .7; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  .card {
+    background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.05);
+  }
+  .card .num { font-size: 28px; font-weight: 800; color: #1d4ed8; }
+  .card .lbl { font-size: 13px; color: #64748b; margin-top: 4px; }
+  .panel {
+    background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.05);
+  }
+  .panel h2 { font-size: 15px; margin: 0 0 12px; color: #334155; }
+  .chart-box { height: 260px; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input {
+    flex: 1; min-width: 180px; height: 42px; padding: 0 14px; border: 2px solid #e2e8f0;
+    border-radius: 10px; font-size: 15px; outline: none;
+  }
+  .toolbar input:focus { border-color: #2563eb; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f1f5f9; }
+  th { color: #64748b; font-weight: 600; font-size: 13px; }
+  .tag { background: #eff6ff; color: #1d4ed8; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; }
+  /* 登录遮罩 */
+  #login {
+    position: fixed; inset: 0; background: linear-gradient(160deg,#0f172a,#1e3a8a);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  #login .box {
+    background: #fff; border-radius: 18px; padding: 28px 24px; width: 100%; max-width: 360px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.4);
+  }
+  #login h2 { margin: 0 0 4px; font-size: 19px; }
+  #login p { margin: 0 0 18px; font-size: 13px; color: #6b7280; }
+  #login input {
+    width: 100%; height: 50px; padding: 0 14px; font-size: 16px; border: 2px solid #e5e7eb;
+    border-radius: 11px; margin-bottom: 12px; outline: none;
+  }
+  #login input:focus { border-color: #2563eb; }
+  #login .err { color: #dc2626; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+  .hidden { display: none !important; }
+  @media (max-width: 640px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .col-hide { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="login">
+  <div class="box">
+    <h2>后台登录</h2>
+    <p>请输入管理员密码以查看数据与统计</p>
+    <input id="pwd" type="password" placeholder="管理员密码" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button class="btn" style="width:100%;height:50px;font-size:16px" id="loginBtn">登 录</button>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="app" class="hidden">
+  <header>
+    <h1>🤖 宴武士未来食代 · 会员数据后台</h1>
+    <div class="header-actions">
+      <button class="btn green" id="exportBtn">⬇ 一键导出 CSV</button>
+      <button class="btn ghost" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="cards">
+      <div class="card"><div class="num" id="kTotal">-</div><div class="lbl">累计登记</div></div>
+      <div class="card"><div class="num" id="kToday">-</div><div class="lbl">今日新增</div></div>
+      <div class="card"><div class="num" id="kWeek">-</div><div class="lbl">近 7 天</div></div>
+      <div class="card"><div class="num" id="kUnique">-</div><div class="lbl">独立手机号</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>近 30 天每日趋势</h2>
+      <div class="chart-box"><canvas id="chart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h2>客户列表</h2>
+      <div class="toolbar">
+        <input id="search" type="text" placeholder="搜索姓名或手机号…">
+        <button class="btn ghost" id="refreshBtn">刷新</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>编号</th><th>姓名</th><th>手机号</th>
+              <th class="col-hide">来源</th><th class="col-hide">IP</th><th>提交时间</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button class="btn ghost" id="prev">上一页</button>
+        <span id="pageInfo" style="font-size:13px;color:#64748b"></span>
+        <button class="btn ghost" id="next">下一页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const loginEl = document.getElementById('login');
+  const appEl = document.getElementById('app');
+  let chart;
+
+  async function api(url, opts) {
+    const r = await fetch(url, opts);
+    if (r.status === 401) { location.reload(); throw new Error('unauth'); }
+    return r.json();
+  }
+
+  // ---- 登录 ----
+  async function doLogin() {
+    const pwd = document.getElementById('pwd').value;
+    const errEl = document.getElementById('loginErr');
+    errEl.textContent = '';
+    const r = await fetch('/api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
+    });
+    const data = await r.json();
+    if (data.ok) { loginEl.classList.add('hidden'); appEl.classList.remove('hidden'); loadAll(); }
+    else errEl.textContent = data.error || '登录失败';
+  }
+  document.getElementById('loginBtn').addEventListener('click', doLogin);
+  document.getElementById('pwd').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await fetch('/api/logout', { method: 'POST' });
+    location.reload();
+  });
+
+  // ---- 加载 ----
+  async function loadAll() {
+    const stats = await api('/api/stats');
+    document.getElementById('kTotal').textContent = stats.total;
+    document.getElementById('kToday').textContent = stats.today;
+    document.getElementById('kWeek').textContent = stats.week;
+    document.getElementById('kUnique').textContent = stats.uniquePhones;
+    renderChart(stats.daily);
+    loadLeads();
+  }
+
+  function renderChart(daily) {
+    const ctx = document.getElementById('chart');
+    const labels = daily.map(d => d.date.slice(5));
+    const values = daily.map(d => d.count);
+    if (chart) chart.destroy();
+    chart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ label: '每日登记数', data: values, backgroundColor: '#2563eb', borderRadius: 6 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  let page = 1;
+  async function loadLeads() {
+    const q = document.getElementById('search').value.trim();
+    const data = await api('/api/leads?page=' + page + '&q=' + encodeURIComponent(q));
+    const tbody = document.getElementById('tbody');
+    tbody.innerHTML = '';
+    if (!data.list.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px">暂无数据</td></tr>';
+    }
+    for (const r of data.list) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.id}</td>
+        <td>${escapeHtml(r.name)}</td>
+        <td>${r.phone}</td>
+        <td class="col-hide">${r.source ? '<span class="tag">' + escapeHtml(r.source) + '</span>' : '-'}</td>
+        <td class="col-hide">${r.ip || '-'}</td>
+        <td>${r.created_at}</td>`;
+      tbody.appendChild(tr);
+    }
+    document.getElementById('pageInfo').textContent = `第 ${data.page} / ${data.totalPages} 页（共 ${data.total} 条）`;
+    document.getElementById('prev').disabled = page <= 1;
+    document.getElementById('next').disabled = page >= data.totalPages;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  document.getElementById('search').addEventListener('input', () => { page = 1; loadLeads(); });
+  document.getElementById('refreshBtn').addEventListener('click', loadAll);
+  document.getElementById('prev').addEventListener('click', () => { if (page > 1) { page--; loadLeads(); } });
+  document.getElementById('next').addEventListener('click', () => { page++; loadLeads(); });
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    window.location.href = '/api/export';
+  });
+</script>
+</body>
+</html>

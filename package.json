@@ -1,0 +1,14 @@
+{
+  "name": "lead-collector",
+  "version": "1.0.0",
+  "description": "地推客户信息收集网站：姓名+手机号提交，手机电脑通用，后台统计与一键导出",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --experimental-sqlite server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}

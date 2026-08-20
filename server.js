@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { DatabaseSync } from 'node:sqlite';
+import Database from 'better-sqlite3';
 import { readFile } from 'node:fs/promises';
 import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +16,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Yws123456';
 const SESSION_TTL = 1000 * 60 * 60 * 12; // 12 小时
 
 // ---------- 数据库 ----------
-const db = new DatabaseSync(join(DATA_DIR, 'leads.db'));
+const db = new Database(join(DATA_DIR, 'leads.db'));
 db.exec(`
   CREATE TABLE IF NOT EXISTS leads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
